@@ -17,6 +17,8 @@ mod layers;
 pub mod tensor;
 mod trainer;
 
+pub const SEED: usize = 10;
+
 fn main() {
     let cli = Cli::parse();
     tracing_subscriber::fmt()

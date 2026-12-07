@@ -5,7 +5,7 @@ use std::{
 };
 
 use image::DynamicImage;
-use rand::seq::SliceRandom;
+use rand::{SeedableRng, rngs::StdRng, seq::SliceRandom};
 use tracing::{error, info, trace, warn};
 
 pub struct DataLoader {
@@ -112,10 +112,8 @@ impl DataLoader {
             self.shuffled = Some(pairs);
         }
 
-        self.shuffled
-            .as_deref_mut()
-            .unwrap()
-            .shuffle(&mut rand::rng());
+        let mut rng = StdRng::seed_from_u64(10);
+        self.shuffled.as_deref_mut().unwrap().shuffle(&mut rng);
 
         self.shuffled_i = 0;
     }

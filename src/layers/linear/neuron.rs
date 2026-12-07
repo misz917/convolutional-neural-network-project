@@ -1,3 +1,5 @@
+use rand::{RngExt, SeedableRng, rngs::StdRng};
+
 pub struct Neuron {
     pub weights: Box<[f32]>,
     pub bias: f32,
@@ -8,7 +10,8 @@ pub struct Neuron {
 impl Neuron {
     pub fn new_random(inputs: usize) -> Self {
         let bias = 0.0;
-        let weights: Box<[f32]> = (0..inputs).map(|_| rand::random::<f32>() - 0.5).collect();
+        let mut rng = StdRng::seed_from_u64(10);
+        let weights: Box<[f32]> = (0..inputs).map(|_| rng.random::<f32>() - 0.5).collect();
 
         Self {
             weights,

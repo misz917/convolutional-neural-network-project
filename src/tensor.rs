@@ -1,6 +1,7 @@
 use std::ops::Range;
 
 use image::{DynamicImage, GenericImage, GenericImageView, Rgba};
+use rand::{RngExt, SeedableRng, rngs::StdRng};
 use rayon::iter::{IndexedParallelIterator, IntoParallelRefMutIterator, ParallelIterator};
 
 #[derive(Debug, PartialEq, Clone)]
@@ -45,7 +46,8 @@ impl Tensor {
 
     fn new_random_channel(width: usize, height: usize, limit: f32) -> Box<[f32]> {
         let wh = width * height;
-        let f32vec: Vec<f32> = (0..wh).map(|_| rand::random_range(-limit..limit)).collect();
+        let mut rng = StdRng::seed_from_u64(10);
+        let f32vec: Vec<f32> = (0..wh).map(|_| rng.random_range(-limit..limit)).collect();
 
         f32vec.into_boxed_slice()
     }
@@ -141,6 +143,7 @@ impl Tensor {
         Some(out)
     }
 
+    // TODO: bug
     pub fn add_chunk(&mut self, center: (usize, usize), chunk: &Tensor, scale: f32) {
         assert_eq!(chunk.channels(), self.channels());
         let r = (chunk.width() / 2) as i32;
