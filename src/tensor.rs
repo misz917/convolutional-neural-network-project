@@ -1,5 +1,6 @@
 use std::ops::Range;
 
+use image::{DynamicImage, GenericImageView};
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 
 #[derive(Debug, PartialEq, Clone)]
@@ -91,6 +92,32 @@ impl Tensor {
 
     pub fn get_data(&self) -> &[f32] {
         &self.data
+    }
+}
+
+impl From<&DynamicImage> for Tensor {
+    fn from(value: &DynamicImage) -> Self {
+        let (width, height) = value.dimensions();
+        let rgb = value.to_rgb8();
+
+        let mut tensor = Tensor::zeros(&[width as usize, height as usize, 3]);
+
+        for x in 0..width {
+            for y in 0..height {
+                let pixel = rgb.get_pixel(x, y).0;
+
+                for (channel, p) in pixel.iter().enumerate() {
+                    tensor.set_xyz(
+                        x.try_into().unwrap(),
+                        y.try_into().unwrap(),
+                        channel,
+                        (*p as f32) / 255.0,
+                    );
+                }
+            }
+        }
+
+        tensor
     }
 }
 

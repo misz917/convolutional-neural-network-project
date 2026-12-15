@@ -3,6 +3,7 @@ use clap::Parser;
 use crate::{cli::Cli, data_loader::DataLoader};
 
 mod cli;
+mod cnn;
 mod data_loader;
 mod layers;
 pub mod tensor;
