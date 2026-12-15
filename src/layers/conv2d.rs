@@ -19,7 +19,7 @@ impl Conv2D {
             .collect();
 
         let kernel_gradients: Vec<Tensor> = (0..out_channels)
-            .map(|_| Tensor::new(kernel_diameter, kernel_diameter, in_channels))
+            .map(|_| Tensor::zeros(&[kernel_diameter, kernel_diameter, in_channels]))
             .collect();
 
         Self {
@@ -41,7 +41,7 @@ impl Layer for Conv2D {
             .par_iter()
             .enumerate()
             .map(|(c, kernel)| {
-                let mut out = Tensor::new(width, height, 1);
+                let mut out = Tensor::zeros(&[width, height, 1]);
 
                 for w in 0..width {
                     for h in 0..height {
@@ -62,7 +62,7 @@ impl Layer for Conv2D {
             .collect();
 
         smaller_tensors.sort_by(|(_, ai), (_, bi)| ai.cmp(bi));
-        let mut merged_tensor = Tensor::new(width, height, 0);
+        let mut merged_tensor = Tensor::zeros(&[width, height, 0]);
         for (t, _) in smaller_tensors {
             merged_tensor.merge(t);
         }
@@ -76,7 +76,7 @@ impl Layer for Conv2D {
         let (width, height, in_channels) = input.dimensions();
         assert_eq!(gradient.dimensions(), (width, height, self.kernels.len()));
 
-        let mut out = Tensor::new(width, height, in_channels);
+        let mut out = Tensor::zeros(&[width, height, in_channels]);
 
         for w in 0..width {
             for h in 0..height {
@@ -120,7 +120,7 @@ impl Layer for Conv2D {
                 }
             }
 
-            *k_gradient = Tensor::new(d, d, channels);
+            *k_gradient = Tensor::zeros(&[d, d, channels]);
         }
     }
 }
@@ -129,7 +129,7 @@ fn multiply_tensors(a: &Tensor, b: &Tensor) -> Tensor {
     assert_eq!(a.dimensions(), b.dimensions());
     let (width, height, channels) = a.dimensions();
 
-    let mut out = Tensor::new(width, height, channels);
+    let mut out = Tensor::zeros(&[width, height, channels]);
 
     for c in 0..channels {
         for x in 0..width {

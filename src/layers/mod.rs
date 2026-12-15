@@ -2,6 +2,7 @@ use crate::tensor::Tensor;
 
 pub mod conv2d;
 pub mod flaten;
+pub mod linear;
 pub mod maxpool2d;
 pub mod relu;
 

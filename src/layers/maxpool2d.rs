@@ -19,7 +19,7 @@ impl Layer for Maxpool2D {
         self.original_dimensions = Some(tensor.dimensions());
         let (width, height, channels) = tensor.dimensions();
 
-        let mut output = Tensor::new(width / 2, height / 2, channels);
+        let mut output = Tensor::zeros(&[width / 2, height / 2, channels]);
         let mut max_positions = output.clone();
 
         for c in 0..channels {
@@ -57,7 +57,7 @@ impl Layer for Maxpool2D {
             .expect("backward called before forward");
         let max_positions = self.max_positions.as_mut().unwrap();
 
-        let mut inputsize_gradient = Tensor::new(width, height, channels);
+        let mut inputsize_gradient = Tensor::zeros(&[width, height, channels]);
 
         for c in 0..channels {
             for oy in 0..height / 2 {

@@ -10,6 +10,16 @@ pub struct Tensor {
 }
 
 impl Tensor {
+    pub fn new(shape: &[usize], data: Vec<f32>) -> Self {
+        assert_eq!(data.len(), shape.iter().product());
+
+        Self {
+            data,
+            shape: shape.to_owned(),
+            strides: Self::calculate_strides(shape),
+        }
+    }
+
     pub fn zeros(shape: &[usize]) -> Self {
         let strides = Self::calculate_strides(&shape);
 
@@ -78,14 +88,14 @@ impl Tensor {
     pub fn get_shape(&self) -> &[usize] {
         &self.shape
     }
+
+    pub fn get_data(&self) -> &[f32] {
+        &self.data
+    }
 }
 
 /// legacy
 impl Tensor {
-    pub fn new(width: usize, height: usize, channel: usize) -> Self {
-        Self::zeros(&[width, height, channel])
-    }
-
     pub fn get_xyz(&self, x: usize, y: usize, c: usize) -> f32 {
         self.get(&[x, y, c])
     }
