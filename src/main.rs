@@ -7,7 +7,7 @@ mod data_loader;
 mod layers;
 pub mod tensor;
 
-pub const SEED: usize = 10;
+pub const SEED: u64 = 10;
 
 fn main() {
     let cli = Cli::parse();

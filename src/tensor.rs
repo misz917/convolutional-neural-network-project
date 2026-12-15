@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 
 #[derive(Debug, PartialEq, Clone)]
@@ -90,6 +92,91 @@ impl Tensor {
             self.get_shape()[1],
             self.get_shape()[2],
         )
+    }
+
+    pub fn width(&self) -> usize {
+        self.get_shape()[0]
+    }
+
+    pub fn height(&self) -> usize {
+        self.get_shape()[1]
+    }
+
+    pub fn channels(&self) -> usize {
+        self.get_shape()[2]
+    }
+
+    pub fn get_chunk(
+        &self,
+        center: (usize, usize),
+        radius: usize,
+        channel_range: Range<usize>,
+    ) -> Option<Tensor> {
+        let (this_width, this_height, this_channels) = self.dimensions();
+        if center.0 >= this_width
+            || center.1 >= this_height
+            || channel_range.start >= this_channels
+            || channel_range.end > this_channels
+        {
+            return None;
+        }
+
+        let r = radius as i32;
+        let x = center.0 as i32;
+        let y = center.1 as i32;
+        let width = 1 + 2 * radius;
+
+        let mut out = Self::zeros(&[width, width, channel_range.len()]);
+
+        for (out_ch, ch) in channel_range.enumerate() {
+            for w in (x - r)..=(x + r) {
+                for h in (y - r)..=(y + r) {
+                    let value: f32;
+                    if w < 0 || h < 0 || w >= this_width as i32 || h >= this_height as i32 {
+                        value = 0.0;
+                    } else {
+                        value = self.get_xyz(w as usize, h as usize, ch);
+                    }
+
+                    let local_x = (w - x + r) as usize;
+                    let local_y = (h - y + r) as usize;
+                    out.set_xyz(local_x, local_y, out_ch, value);
+                }
+            }
+        }
+
+        Some(out)
+    }
+
+    pub fn merge(&mut self, mut other: Tensor) {
+        assert_eq!(self.shape[0..1], other.shape[0..1]);
+        self.shape[2] += other.shape[2];
+        self.data.append(&mut other.data);
+    }
+
+    pub fn add_chunk(&mut self, center: (usize, usize), chunk: &Tensor, scale: f32) {
+        assert_eq!(chunk.channels(), self.channels());
+        let r = (chunk.width() / 2) as i32;
+        let width = self.width();
+        let height = self.height();
+
+        for ch in 0..self.channels() {
+            for yi in 0..chunk.height() {
+                for xi in 0..chunk.width() {
+                    let x = center.0 as i32 + xi as i32 - r;
+                    let y = center.1 as i32 + yi as i32 - r;
+                    if x < 0 || y < 0 || x >= width as i32 || y >= height as i32 {
+                        continue;
+                    }
+
+                    let (x, y) = (x as usize, y as usize);
+                    let current = self.get(&[x, y, ch]);
+                    let added = scale * chunk.get_xyz(xi, yi, ch);
+
+                    self.set(&[x, y, ch], current + added);
+                }
+            }
+        }
     }
 }
 
