@@ -59,6 +59,14 @@ impl Tensor {
         self.data[internal_index] = value;
     }
 
+    pub fn set_shape(&mut self, new_shape: &[usize]) {
+        let original_shape_product: usize = self.get_shape().iter().product();
+        let new_shape_product: usize = new_shape.iter().product();
+        assert_eq!(original_shape_product, new_shape_product);
+
+        self.shape = new_shape.to_owned();
+    }
+
     fn calculate_internal_index(&self, index: &[usize]) -> usize {
         index
             .iter()
