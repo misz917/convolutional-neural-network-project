@@ -4,6 +4,7 @@ use crate::{cli::Cli, data_loader::DataLoader};
 
 mod cli;
 mod data_loader;
+mod layers;
 pub mod tensor;
 
 pub const SEED: usize = 10;

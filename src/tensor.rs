@@ -1,3 +1,5 @@
+use rand::{RngExt, SeedableRng, rngs::StdRng};
+
 #[derive(Debug, PartialEq, Clone)]
 pub struct Tensor {
     data: Vec<f32>,
@@ -7,6 +9,33 @@ pub struct Tensor {
 
 impl Tensor {
     pub fn zeros(shape: Vec<usize>) -> Self {
+        let strides = Self::calculate_strides(&shape);
+
+        Tensor {
+            data: vec![0.0; shape.iter().product()],
+            shape,
+            strides,
+        }
+    }
+
+    /// currently not actual he initialization
+    pub fn he_init(shape: Vec<usize>, seed: u64) -> Self {
+        let mut rng = StdRng::seed_from_u64(seed);
+        let limit: f32 = 0.5;
+        let product: usize = shape.iter().product();
+        let data: Vec<f32> = (0..product)
+            .map(|_| rng.random_range(-limit..limit))
+            .collect();
+        let strides = Self::calculate_strides(&shape);
+
+        Self {
+            data,
+            shape,
+            strides,
+        }
+    }
+
+    fn calculate_strides(shape: &[usize]) -> Vec<usize> {
         let mut strides = vec![0; shape.len()];
         let mut s = 1;
         for i in 0..shape.len() {
@@ -14,17 +43,7 @@ impl Tensor {
             s *= shape[i];
         }
 
-        println!("{:?}, {:?}", shape, strides);
-
-        Tensor {
-            data: vec![0.0; s],
-            shape,
-            strides,
-        }
-    }
-
-    pub fn he_init(shape: Vec<usize>) -> Self {
-        todo!()
+        strides
     }
 
     /// will probably crash if `index` parameter is longer than `self.shape`
@@ -44,6 +63,10 @@ impl Tensor {
             .enumerate()
             .map(|(i, val)| self.strides[i] * val)
             .sum()
+    }
+
+    pub fn get_shape(&self) -> &[usize] {
+        &self.shape
     }
 }
 
