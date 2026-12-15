@@ -8,18 +8,18 @@ pub struct Tensor {
 }
 
 impl Tensor {
-    pub fn zeros(shape: Vec<usize>) -> Self {
+    pub fn zeros(shape: &[usize]) -> Self {
         let strides = Self::calculate_strides(&shape);
 
         Tensor {
             data: vec![0.0; shape.iter().product()],
-            shape,
+            shape: shape.to_owned(),
             strides,
         }
     }
 
     /// currently not actual he initialization
-    pub fn he_init(shape: Vec<usize>, seed: u64) -> Self {
+    pub fn he_init(shape: &[usize], seed: u64) -> Self {
         let mut rng = StdRng::seed_from_u64(seed);
         let limit: f32 = 0.5;
         let product: usize = shape.iter().product();
@@ -30,7 +30,7 @@ impl Tensor {
 
         Self {
             data,
-            shape,
+            shape: shape.to_owned(),
             strides,
         }
     }
@@ -70,41 +70,64 @@ impl Tensor {
     }
 }
 
+/// legacy
+impl Tensor {
+    pub fn new(width: usize, height: usize, channel: usize) -> Self {
+        Self::zeros(&[width, height, channel])
+    }
+
+    pub fn get_xyz(&self, x: usize, y: usize, c: usize) -> f32 {
+        self.get(&[x, y, c])
+    }
+
+    pub fn set_xyz(&mut self, x: usize, y: usize, c: usize, value: f32) {
+        self.set(&[x, y, c], value);
+    }
+
+    pub fn dimensions(&self) -> (usize, usize, usize) {
+        (
+            self.get_shape()[0],
+            self.get_shape()[1],
+            self.get_shape()[2],
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn calculate_internal_index_test0() {
-        let tensor = Tensor::zeros(vec![1, 2, 3, 4, 5]);
+        let tensor = Tensor::zeros(&[1, 2, 3, 4, 5]);
         let internal_intex = tensor.calculate_internal_index(&[0, 0, 0, 0, 0]);
         assert_eq!(internal_intex, 0);
     }
 
     #[test]
     fn calculate_internal_index_test1() {
-        let tensor = Tensor::zeros(vec![4, 3, 2, 2]);
+        let tensor = Tensor::zeros(&[4, 3, 2, 2]);
         let internal_intex = tensor.calculate_internal_index(&[2, 1, 0, 1]);
         assert_eq!(internal_intex, 30);
     }
 
     #[test]
     fn calculate_internal_index_test2() {
-        let tensor = Tensor::zeros(vec![2, 3]);
+        let tensor = Tensor::zeros(&[2, 3]);
         let internal_intex = tensor.calculate_internal_index(&[1, 1]);
         assert_eq!(internal_intex, 3);
     }
 
     #[test]
     fn calculate_internal_index_test3() {
-        let tensor = Tensor::zeros(vec![5, 7]);
+        let tensor = Tensor::zeros(&[5, 7]);
         let internal_intex = tensor.calculate_internal_index(&[0, 1]);
         assert_eq!(internal_intex, 5);
     }
 
     #[test]
     fn calculate_internal_index_test4() {
-        let tensor = Tensor::zeros(vec![5, 4, 3]);
+        let tensor = Tensor::zeros(&[5, 4, 3]);
         let internal_intex = tensor.calculate_internal_index(&[0, 1, 2]);
         assert_eq!(internal_intex, 45);
     }

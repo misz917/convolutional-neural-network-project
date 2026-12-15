@@ -1,5 +1,6 @@
 use crate::tensor::Tensor;
 
+pub mod maxpool2d;
 pub mod relu;
 
 pub trait Layer {
