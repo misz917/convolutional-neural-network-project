@@ -43,7 +43,7 @@ impl Layer for Flatten {
         };
         gradient.set_shape(&original_shape);
 
-        todo!()
+        gradient
     }
 
     fn update(&mut self, _learning_rate: f32) {

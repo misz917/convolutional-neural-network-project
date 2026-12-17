@@ -1,3 +1,5 @@
+use tracing::trace;
+
 use crate::{layers::Layer, tensor::Tensor};
 
 pub struct Maxpool2D {

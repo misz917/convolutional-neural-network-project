@@ -11,24 +11,24 @@ pub struct Tensor {
 }
 
 impl Tensor {
+    const DEFAULT_SHAPE_PADDING_LEN: usize = 10;
+
     pub fn new(shape: &[usize], data: Vec<f32>) -> Self {
         assert_eq!(data.len(), shape.iter().product());
 
+        let mut shape = shape.to_owned();
+        shape = Self::extend_shape(shape, Self::DEFAULT_SHAPE_PADDING_LEN);
+        let strides = Self::calculate_strides(&shape);
+
         Self {
             data,
-            shape: shape.to_owned(),
-            strides: Self::calculate_strides(shape),
+            shape,
+            strides,
         }
     }
 
     pub fn zeros(shape: &[usize]) -> Self {
-        let strides = Self::calculate_strides(&shape);
-
-        Tensor {
-            data: vec![0.0; shape.iter().product()],
-            shape: shape.to_owned(),
-            strides,
-        }
+        Self::new(shape, vec![0.0; shape.iter().product()])
     }
 
     /// currently not actual he initialization
@@ -39,30 +39,22 @@ impl Tensor {
         let data: Vec<f32> = (0..product)
             .map(|_| rng.random_range(-limit..limit))
             .collect();
-        let strides = Self::calculate_strides(&shape);
 
-        Self {
-            data,
-            shape: shape.to_owned(),
-            strides,
-        }
-    }
-
-    fn calculate_strides(shape: &[usize]) -> Vec<usize> {
-        let mut strides = vec![0; shape.len()];
-        let mut s = 1;
-        for i in 0..shape.len() {
-            strides[i] = s;
-            s *= shape[i];
-        }
-
-        strides
+        Self::new(shape, data)
     }
 
     /// will probably crash if `index` parameter is longer than `self.shape`
     pub fn get(&self, index: &[usize]) -> f32 {
         let internal_index = self.calculate_internal_index(index);
         self.data[internal_index]
+    }
+
+    pub fn get_shape(&self) -> &[usize] {
+        &self.shape
+    }
+
+    pub fn get_data(&self) -> &[f32] {
+        &self.data
     }
 
     pub fn set(&mut self, index: &[usize], value: f32) {
@@ -76,8 +68,11 @@ impl Tensor {
         assert_eq!(original_shape_product, new_shape_product);
 
         self.shape = new_shape.to_owned();
+        self.recalculate_strides();
     }
+}
 
+impl Tensor {
     fn calculate_internal_index(&self, index: &[usize]) -> usize {
         index
             .iter()
@@ -86,12 +81,30 @@ impl Tensor {
             .sum()
     }
 
-    pub fn get_shape(&self) -> &[usize] {
-        &self.shape
+    fn calculate_strides(shape: &[usize]) -> Vec<usize> {
+        let mut strides = vec![0; shape.len()];
+        let mut s = 1;
+        for i in 0..shape.len() {
+            strides[i] = s;
+            s *= shape[i];
+        }
+
+        strides
     }
 
-    pub fn get_data(&self) -> &[f32] {
-        &self.data
+    fn recalculate_strides(&mut self) {
+        self.strides = Self::calculate_strides(&self.shape);
+    }
+
+    /// extends self.shape to selected length with value 1, never shorten,
+    /// to prevent out-of-bounds errors in a (probably) efficient way
+    fn extend_shape(mut shape: Vec<usize>, new_len: usize) -> Vec<usize> {
+        if shape.len() >= new_len {
+            return shape;
+        }
+
+        shape.extend((0..new_len).map(|_| 1));
+        shape
     }
 }
 
@@ -132,11 +145,7 @@ impl Tensor {
     }
 
     pub fn dimensions(&self) -> (usize, usize, usize) {
-        (
-            self.get_shape()[0],
-            self.get_shape()[1],
-            self.get_shape()[2],
-        )
+        (self.width(), self.height(), self.channels())
     }
 
     pub fn width(&self) -> usize {
@@ -144,11 +153,19 @@ impl Tensor {
     }
 
     pub fn height(&self) -> usize {
-        self.get_shape()[1]
+        if self.get_shape().len() > 1 {
+            self.get_shape()[1]
+        } else {
+            return 1;
+        }
     }
 
     pub fn channels(&self) -> usize {
-        self.get_shape()[2]
+        if self.get_shape().len() > 2 {
+            self.get_shape()[2]
+        } else {
+            return 1;
+        }
     }
 
     pub fn get_chunk(
